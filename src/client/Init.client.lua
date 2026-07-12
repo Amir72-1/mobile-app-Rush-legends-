@@ -1,9 +1,11 @@
 --!strict
 --[[
-	Rush Legend - Client entry point
+	Rush Legend - Client bootstrap
 
-	Runs on each player's client (StarterPlayerScripts).
-	Bootstraps client-side Controllers and UI.
+	Runs on each player's client (StarterPlayerScripts) when they join.
+	Entry point for client-side initialization.
 
-	No gameplay logic yet.
+	No gameplay systems yet.
 ]]
+
+print("[RushLegend] Client started.")

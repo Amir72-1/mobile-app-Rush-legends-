@@ -1,9 +1,11 @@
 --!strict
 --[[
-	Rush Legend - Server entry point
+	Rush Legend - Server bootstrap
 
-	Runs once on the server (ServerScriptService).
-	Bootstraps server-side Managers, Services, and Systems.
+	Runs once on the server (ServerScriptService) when the game starts.
+	Entry point for server-side initialization.
 
-	No gameplay logic yet.
+	No gameplay systems yet.
 ]]
+
+print("[RushLegend] Server started.")
