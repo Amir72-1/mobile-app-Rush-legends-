@@ -1,0 +1,10 @@
+# Built place file
+/RushLegends.rbxlx
+/RushLegends.rbxl
+
+# Roblox Studio lock files
+/*.rbxlx.lock
+/*.rbxl.lock
+
+# Rojo sourcemap
+sourcemap.json
