@@ -1,0 +1,18 @@
+# Roblox binary/place files
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Rojo lock file
+*.project.lock.json
+
+# Editor
+.vscode/
+
+# Logs
+*.log
