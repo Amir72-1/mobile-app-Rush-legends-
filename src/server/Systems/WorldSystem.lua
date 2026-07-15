@@ -23,7 +23,10 @@ local WorldSystem = {
 
 	_initialized = false,
 	_started = false,
+	_heartbeatCount = 0,
 }
+
+print("[RushLegend] SYNC v4 — WorldSystem.lua module loaded from disk")
 
 local function ensureFolder(parent: Instance, name: string): Folder
 	local existing = parent:FindFirstChild(name)
@@ -78,17 +81,22 @@ local function getFirstPlayerRootPosition(): Vector3?
 end
 
 local function onHeartbeat()
-	print("[World] Heartbeat")
+	WorldSystem._heartbeatCount += 1
+	-- Print Heartbeat once per second so Output stays readable.
+	if WorldSystem._heartbeatCount == 1 or WorldSystem._heartbeatCount % 60 == 0 then
+		print("[World] Heartbeat", WorldSystem._heartbeatCount)
+	end
 
 	local position = getFirstPlayerRootPosition()
 	if position == nil then
 		return
 	end
 
-	print("[World] Player Position:", position)
-
 	local passed = SegmentDetector.Update(position)
-	print("[World] Detector:", passed)
+	if WorldSystem._heartbeatCount == 1 or passed or WorldSystem._heartbeatCount % 60 == 0 then
+		print("[World] Player Position:", position)
+		print("[World] Detector:", passed)
+	end
 
 	if passed then
 		print("[World] Recycling...")
@@ -192,7 +200,7 @@ function WorldSystem.Start()
 	WorldSystem.SpawnInitialSegments()
 	WorldSystem._started = true
 	RunService.Heartbeat:Connect(onHeartbeat)
-	print("[RushLegend] WorldSystem started (server-authoritative Heartbeat recycle).")
+	print("[RushLegend] SYNC v4 — WorldSystem started (server Heartbeat → Detector → Recycle)")
 end
 
 return WorldSystem

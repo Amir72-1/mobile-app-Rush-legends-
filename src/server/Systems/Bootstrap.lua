@@ -1,30 +1,25 @@
 --!strict
 --[[
 	Bootstrap (server)
-
-	Single entry for all server startup scripts.
-	Safe if both Server.server.lua and Init.server.lua call it.
 ]]
 
 local Bootstrap = {
 	_started = false,
 }
 
---[[
-	Initializes and starts WorldSystem once.
-]]
 function Bootstrap.Start()
 	if Bootstrap._started then
+		print("[RushLegend] SYNC v4 — Bootstrap.Start skipped (already started)")
 		return
 	end
 	Bootstrap._started = true
 
-	print("[RushLegend] Server Bootstrap.Start()")
+	print("[RushLegend] SYNC v4 — Bootstrap.Start()")
 
 	local systems = script.Parent
 	local worldSystemModule = systems:WaitForChild("WorldSystem", 10)
 	if worldSystemModule == nil then
-		error("[RushLegend] ServerScriptService.Systems.WorldSystem ModuleScript missing — reconnect Rojo.")
+		error("[RushLegend] Systems.WorldSystem missing — reconnect Rojo.")
 	end
 
 	local WorldSystem = require(worldSystemModule)
@@ -39,7 +34,7 @@ function Bootstrap.Start()
 		error(err)
 	end
 
-	print("[RushLegend] Server started.")
+	print("[RushLegend] SYNC v4 — Server started (WorldSystem running)")
 end
 
 return Bootstrap
