@@ -4,26 +4,79 @@
     "$className": "DataModel",
 
     "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
       "Shared": {
         "$path": "src/shared"
       }
     },
 
+    "Workspace": {
+      "$className": "Workspace",
+      "$ignoreUnknownInstances": true,
+      "Track": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "Templates": {
+          "$className": "Folder",
+          "$ignoreUnknownInstances": false,
+          "TrackSegment": {
+            "$path": "src/world/TrackSegment.model.json"
+          }
+        },
+        "ActiveSegments": {
+          "$className": "Folder",
+          "$ignoreUnknownInstances": true
+        }
+      }
+    },
+
     "ServerScriptService": {
+      "$ignoreUnknownInstances": false,
       "Server": {
-        "$path": "src/server"
+        "$path": "src/server/Server.server.lua"
+      },
+      "Init": {
+        "$path": "src/server/Init.server.lua"
+      },
+      "Systems": {
+        "$path": "src/server/Systems"
       }
     },
 
     "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "DevComputerMovementMode": "Scriptable",
+        "DevTouchMovementMode": "Scriptable"
+      },
       "StarterPlayerScripts": {
-        "Client": {
-          "$path": "src/client"
+        "$className": "StarterPlayerScripts",
+        "$ignoreUnknownInstances": false,
+        "RushLegendClient": {
+          "$path": "src/client/RushLegendClient.client.lua"
+        },
+        "Init": {
+          "$path": "src/client/Init.client.lua"
+        },
+        "RushLegend": {
+          "$className": "Folder",
+          "$ignoreUnknownInstances": false,
+          "Bootstrap": {
+            "$path": "src/client/Bootstrap.lua"
+          },
+          "Controllers": {
+            "$path": "src/client/Controllers"
+          },
+          "PlayerContext": {
+            "$path": "src/client/PlayerContext.lua"
+          }
         }
       }
     },
 
     "StarterGui": {
+      "$ignoreUnknownInstances": true,
       "UI": {
         "$path": "src/ui"
       }

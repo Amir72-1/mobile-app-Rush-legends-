@@ -2,88 +2,72 @@
 --[[
 	SegmentDetector
 
-	Watches player progress along the active track and notices when the
-	first segment has been safely passed (beyond its EndAttachment).
-
-	Does not recycle, spawn, or destroy segments — detection / logging only.
+	Returns true when playerPosition has passed the oldest segment's EndAttachment
+	along the track forward direction (-Z / Start→End).
 ]]
-
-local Players = game:GetService("Players")
 
 local SegmentManager = require(script.Parent.SegmentManager)
 local SegmentSpawner = require(script.Parent.SegmentSpawner)
 
 local SegmentDetector = {
-	-- Segment we already reported as passed (avoid spam).
-	_reportedSegment = nil :: Instance?,
+	_warned = false,
 }
 
---[[
-	Returns the HumanoidRootPart of the first available player character.
-]]
-local function getPlayerRootPart(): BasePart?
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		if character == nil then
-			continue
-		end
-
-		local root = character:FindFirstChild("HumanoidRootPart")
-		if root ~= nil and root:IsA("BasePart") then
-			return root
-		end
-	end
-
-	return nil
+function SegmentDetector.Init()
+	SegmentDetector._warned = false
 end
 
 --[[
-	True when `position` is beyond the segment's EndAttachment along track forward.
+	Passed when the player is beyond End along Start→End.
+	Also accepts pure -Z progress (player.Z < end.Z) as a fallback for this game.
+	Must return a boolean — WorldSystem gates Recycle() on this value.
 ]]
-local function hasPassedSegmentEnd(segment: Instance, position: Vector3): boolean
-	local endAttachment = SegmentSpawner.GetEndAttachment(segment)
-	if endAttachment == nil then
+function SegmentDetector.Update(playerPosition: Vector3): boolean
+	local oldest = SegmentManager.GetOldestSegment()
+	if oldest == nil then
 		return false
 	end
 
-	-- LookVector matches travel direction for our straight template (-Z).
-	local travelDirection = endAttachment.WorldCFrame.LookVector
-	local toPlayer = position - endAttachment.WorldPosition
-	return toPlayer:Dot(travelDirection) > 0
-end
-
---[[
-	One-time setup before Update runs.
-]]
-function SegmentDetector.Init()
-	SegmentDetector._reportedSegment = nil
-end
-
---[[
-	Checks whether the player has passed the first active segment.
-	Prints once per segment when that happens.
-]]
-function SegmentDetector.Update()
-	local firstSegment = SegmentManager.ActiveSegmentsList[1]
-	if firstSegment == nil then
-		return
+	if not SegmentSpawner.EnsureAttachments(oldest) then
+		return false
 	end
 
-	if SegmentDetector._reportedSegment == firstSegment then
-		return
+	local startAttachment = oldest:FindFirstChild("StartAttachment", true)
+	local endAttachment = oldest:FindFirstChild("EndAttachment", true)
+	if startAttachment == nil or endAttachment == nil
+		or not startAttachment:IsA("Attachment")
+		or not endAttachment:IsA("Attachment")
+	then
+		if not SegmentDetector._warned then
+			SegmentDetector._warned = true
+			warn("[RushLegend] Detector: oldest segment has no Start/End attachments.")
+		end
+		return false
 	end
 
-	local rootPart = getPlayerRootPart()
-	if rootPart == nil then
-		return
+	local endPos = endAttachment.WorldPosition
+	local startPos = startAttachment.WorldPosition
+	local travel = endPos - startPos
+
+	local passed = false
+	if travel.Magnitude > 1e-3 then
+		-- Beyond the end plane along the segment's own axis.
+		if (playerPosition - endPos):Dot(travel.Unit) > 0 then
+			passed = true
+		end
 	end
 
-	if not hasPassedSegmentEnd(firstSegment, rootPart.Position) then
-		return
+	-- Rush Legend forward is world -Z: past the end when Z is more negative.
+	if not passed and playerPosition.Z < endPos.Z then
+		passed = true
 	end
 
-	SegmentDetector._reportedSegment = firstSegment
-	print("[RushLegend] Player passed segment.")
+	if passed then
+		print("[RushLegend] Player passed segment.")
+		return true
+	end
+
+	return false
 end
 
 return SegmentDetector

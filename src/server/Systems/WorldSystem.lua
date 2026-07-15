@@ -2,15 +2,11 @@
 --[[
 	WorldSystem
 
-	Coordinates Rush Legend world generation:
-	folder prep, SegmentSelector / Spawner / Manager / Recycler.
-
-	Attachment chaining and spawn behavior live in the World/* modules;
-	this file only wires them together.
-
-	Does not implement recycling, obstacles, or coins.
+	Server-authoritative track lifecycle:
+	Heartbeat → HumanoidRootPart.Position → Detector → Recycler.
 ]]
 
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
@@ -21,20 +17,13 @@ local SegmentSelector = require(script.Parent.World.SegmentSelector)
 local SegmentDetector = require(script.Parent.World.SegmentDetector)
 
 local WorldSystem = {
-	-- How many segments to place when the world starts.
 	InitialSegments = 5,
-
-	-- Same table owned by SegmentManager (kept for callers that read it here).
 	ActiveSegmentsList = SegmentManager.ActiveSegmentsList,
 
 	_initialized = false,
 	_started = false,
 }
 
---[[
-	Returns an existing Folder under `parent`, or creates it when missing.
-	Prints once per newly created folder. Never duplicates.
-]]
 local function ensureFolder(parent: Instance, name: string): Folder
 	local existing = parent:FindFirstChild(name)
 	if existing ~= nil then
@@ -52,23 +41,63 @@ local function ensureFolder(parent: Instance, name: string): Folder
 end
 
 --[[
-	Ensures Track (+ Templates / ActiveSegments) and world content folders exist.
+	Reads HumanoidRootPart.Position from the first player's character.
 ]]
+local function getFirstPlayerRootPosition(): Vector3?
+	local players = Players:GetPlayers()
+	if #players == 0 then
+		return nil
+	end
+
+	local player = players[1]
+	local character = player.Character
+	if character == nil then
+		warn("[RushLegend] WorldSystem: first player has no Character yet.")
+		return nil
+	end
+
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root == nil or not root:IsA("BasePart") then
+		warn("[RushLegend] WorldSystem: HumanoidRootPart cannot be found.")
+		return nil
+	end
+
+	return root.Position
+end
+
+local function onHeartbeat()
+	print("[World] Heartbeat")
+
+	local position = getFirstPlayerRootPosition()
+	if position == nil then
+		return
+	end
+
+	print("[World] Player Position:", position)
+
+	local passed = SegmentDetector.Update(position)
+	print("[World] Detector:", passed)
+
+	if passed then
+		print("[World] Recycling...")
+		if SegmentRecycler.Recycle() then
+			print("[World] Recycle complete")
+		else
+			warn("[RushLegend] WorldSystem: Recycle() failed.")
+		end
+	end
+end
+
 local function prepareWorkspaceFolders(): (Folder, Folder)
 	local track = ensureFolder(Workspace, "Track")
 	local templates = ensureFolder(track, "Templates")
 	local activeFolder = ensureFolder(track, "ActiveSegments")
-
 	ensureFolder(Workspace, "Obstacles")
 	ensureFolder(Workspace, "Coins")
 	ensureFolder(Workspace, "Decorations")
-
 	return templates, activeFolder
 end
 
---[[
-	Prepares folders and initializes world modules. Does not spawn yet.
-]]
 function WorldSystem.Init()
 	if WorldSystem._initialized then
 		return
@@ -77,6 +106,7 @@ function WorldSystem.Init()
 	local templates, activeFolder = prepareWorkspaceFolders()
 	local defaultTemplate = templates:WaitForChild("TrackSegment")
 
+	SegmentSpawner.EnsureAttachments(defaultTemplate)
 	SegmentSelector.Init(defaultTemplate)
 	SegmentSpawner.Init(activeFolder)
 	SegmentManager.Clear()
@@ -87,47 +117,52 @@ function WorldSystem.Init()
 	print("[RushLegend] WorldSystem initialized.")
 end
 
---[[
-	Spawns one segment chained to the current last active segment.
-]]
-function WorldSystem.SpawnSegment(index: number): Instance
+function WorldSystem.SpawnSegment(index: number): Instance?
 	local template = SegmentSelector.SelectTemplate()
 	local previous = SegmentManager.GetLastSegment()
 	local segment = SegmentSpawner.Spawn(template, index, previous)
+	if segment == nil then
+		warn(string.format("[RushLegend] SpawnSegment(%d) failed.", index))
+		return nil
+	end
 	SegmentManager.RegisterSegment(segment)
 	return segment
 end
 
---[[
-	Spawns InitialSegments clones chained start-to-end by attachments.
-]]
 function WorldSystem.SpawnInitialSegments()
 	SegmentManager.Clear()
 
-	for index = 0, WorldSystem.InitialSegments - 1 do
-		WorldSystem.SpawnSegment(index)
+	local track = Workspace:FindFirstChild("Track")
+	local activeFolder = if track then track:FindFirstChild("ActiveSegments") else nil
+	if activeFolder ~= nil then
+		for _, child in activeFolder:GetChildren() do
+			child:Destroy()
+		end
 	end
+
+	for index = 0, WorldSystem.InitialSegments - 1 do
+		if WorldSystem.SpawnSegment(index) == nil then
+			warn("[RushLegend] Initial spawn failed at index", index)
+			break
+		end
+	end
+
+	SegmentRecycler.SeedIndex(WorldSystem.InitialSegments)
+	print(string.format("[RushLegend] Initial segments: %d", SegmentManager.GetCount()))
 end
 
---[[
-	Spawns the initial connected track. Call after Init.
-]]
 function WorldSystem.Start()
 	if not WorldSystem._initialized then
 		error("[RushLegend] WorldSystem.Init must run before Start")
 	end
-
 	if WorldSystem._started then
 		return
 	end
 
 	WorldSystem.SpawnInitialSegments()
 	WorldSystem._started = true
-
-	-- Detection only — no spawn / recycle side effects.
-	RunService.Heartbeat:Connect(SegmentDetector.Update)
-
-	print("[RushLegend] WorldSystem started.")
+	RunService.Heartbeat:Connect(onHeartbeat)
+	print("[RushLegend] WorldSystem started (server-authoritative Heartbeat recycle).")
 end
 
 return WorldSystem

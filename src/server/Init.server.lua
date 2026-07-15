@@ -1,14 +1,10 @@
 --!strict
 --[[
-	Rush Legend - Server bootstrap
+	Rush Legend - Server bootstrap (Init)
 
-	Runs once on the server (ServerScriptService) when the game starts.
-	Entry point for server-side initialization.
+	Alternate entry that shares Systems.Bootstrap with Server.server.lua.
 ]]
 
-local WorldSystem = require(script.Parent.Systems.WorldSystem)
-
-print("[RushLegend] Server started.")
-
-WorldSystem.Init()
-WorldSystem.Start()
+local ServerScriptService = game:GetService("ServerScriptService")
+local systems = ServerScriptService:WaitForChild("Systems")
+require(systems:WaitForChild("Bootstrap")).Start()

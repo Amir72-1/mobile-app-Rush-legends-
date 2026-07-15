@@ -19,12 +19,17 @@ local AnimationController = require(script.Parent.AnimationController)
 
 local PlayerController = {
 	_context = nil :: PlayerContext.PlayerContext?,
+	_started = false,
 }
 
 --[[
 	Creates the shared context and initializes every child controller.
 ]]
 function PlayerController.Init()
+	if PlayerController._context ~= nil then
+		return
+	end
+
 	local localPlayer = Players.LocalPlayer
 	local context = PlayerContext.new(localPlayer)
 	PlayerController._context = context
@@ -65,10 +70,16 @@ end
 	Starts input, movement, state, and placeholder camera/animation systems.
 ]]
 function PlayerController.Start()
+	if PlayerController._started then
+		return
+	end
+
 	local context = PlayerController._context
 	if context == nil then
 		error("[RushLegend] PlayerController.Init must run before Start")
 	end
+
+	PlayerController._started = true
 
 	MovementController.Start()
 	InputController.Start()

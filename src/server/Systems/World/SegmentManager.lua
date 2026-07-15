@@ -53,4 +53,18 @@ function SegmentManager.GetLastSegment(): Instance?
 	return list[count]
 end
 
+--[[
+	Returns the oldest active segment (front of the list), or nil when empty.
+]]
+function SegmentManager.GetOldestSegment(): Instance?
+	return SegmentManager.ActiveSegmentsList[1]
+end
+
+--[[
+	How many segments are currently tracked.
+]]
+function SegmentManager.GetCount(): number
+	return #SegmentManager.ActiveSegmentsList
+end
+
 return SegmentManager

@@ -1,11 +1,9 @@
 --!strict
 --[[
-	Rush Legend - Client bootstrap
+	Init (compat)
 
-	Runs on each player's client (StarterPlayerScripts) when they join.
-	Entry point for client-side initialization.
-
-	No gameplay systems yet.
+	Same guarded bootstrap as RushLegendClient.
 ]]
 
-print("[RushLegend] Client started.")
+local rushLegend = script.Parent:WaitForChild("RushLegend")
+require(rushLegend:WaitForChild("Bootstrap")).Start()
