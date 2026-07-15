@@ -1,0 +1,38 @@
+{
+  "ClassName": "Model",
+  "Children": [
+    {
+      "Name": "Floor",
+      "ClassName": "Part",
+      "Properties": {
+        "Anchored": true,
+        "CanCollide": true,
+        "Size": [18, 1, 100],
+        "CFrame": [
+          0, 0, 0,
+          1, 0, 0,
+          0, 1, 0,
+          0, 0, 1
+        ],
+        "Material": "Concrete",
+        "Color": [0.35, 0.35, 0.4]
+      },
+      "Children": [
+        {
+          "Name": "StartAttachment",
+          "ClassName": "Attachment",
+          "Properties": {
+            "Position": [0, 0, 50]
+          }
+        },
+        {
+          "Name": "EndAttachment",
+          "ClassName": "Attachment",
+          "Properties": {
+            "Position": [0, 0, -50]
+          }
+        }
+      ]
+    }
+  ]
+}
