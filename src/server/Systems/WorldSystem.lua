@@ -7,6 +7,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
@@ -38,6 +39,17 @@ local function ensureFolder(parent: Instance, name: string): Folder
 	folder.Parent = parent
 	print(string.format("[RushLegend] Created folder: %s.%s", parent:GetFullName(), name))
 	return folder
+end
+
+--[[
+	Legacy client remotes are no longer used — remove leftovers from older syncs.
+]]
+local function cleanupLegacyRemotes()
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if remotes ~= nil then
+		remotes:Destroy()
+		print("[RushLegend] Removed leftover ReplicatedStorage.Remotes")
+	end
 end
 
 --[[
@@ -103,8 +115,26 @@ function WorldSystem.Init()
 		return
 	end
 
+	print("[RushLegend] WorldSystem.Init starting...")
+	cleanupLegacyRemotes()
+
 	local templates, activeFolder = prepareWorkspaceFolders()
-	local defaultTemplate = templates:WaitForChild("TrackSegment")
+
+	-- Bounded wait — infinite WaitForChild hid missing Rojo TrackSegment sync.
+	local defaultTemplate = templates:FindFirstChild("TrackSegment")
+	if defaultTemplate == nil then
+		print("[RushLegend] Waiting for Workspace.Track.Templates.TrackSegment (Rojo)...")
+		defaultTemplate = templates:WaitForChild("TrackSegment", 10)
+	end
+	if defaultTemplate == nil then
+		error(
+			"[RushLegend] MISSING Workspace.Track.Templates.TrackSegment.\n"
+				.. "In Studio Explorer you should see Track > Templates > TrackSegment (Model).\n"
+				.. "Fix: stop Play, Rojo plugin Disconnect → Connect to localhost:34872, confirm TrackSegment appears, then Play again."
+		)
+	end
+
+	print("[RushLegend] Found template:", defaultTemplate:GetFullName())
 
 	SegmentSpawner.EnsureAttachments(defaultTemplate)
 	SegmentSelector.Init(defaultTemplate)
